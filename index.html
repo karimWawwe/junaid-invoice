@@ -41,7 +41,7 @@ header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;backgroun
 .logo .en{font-family:var(--f-logo-en);font-style:italic;font-weight:800;font-size:20px;direction:ltr}
 .logo .ar{font-family:var(--f-logo-ar);font-weight:700;font-size:22px}
 .invno{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;text-align:left;direction:ltr}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding-block:0 8px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding-block:0 8px}
 .tabs button{border:0;background:transparent;padding:9px 4px;border-radius:10px;color:var(--muted);font-weight:600}
 .tabs button[aria-selected="true"]{background:var(--surface-2);color:var(--fg)}
 main{padding-block:14px 120px;display:flex;flex-direction:column;gap:14px}
@@ -146,6 +146,11 @@ footer.bar .wrap{display:flex;align-items:center;justify-content:space-between;g
 .autodt{border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:10px 12px;font-size:15px;color:var(--fg);direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
 .badge{display:inline-block;background:var(--ok);color:#fff;border-radius:999px;font-size:11px;padding:1px 8px;margin-inline-start:6px;vertical-align:middle}
 .offscreen{position:fixed;left:-10000px;top:0;pointer-events:none}
+@media (max-width:420px){.tabs button{font-size:13.5px;padding:9px 2px}}
+.modetag{display:inline-block;background:var(--gold);color:#fff;border-radius:999px;font-size:11px;padding:1px 8px;margin-inline-end:6px;vertical-align:middle}
+.inv .qsign{margin-top:46px;position:relative;min-height:170px}
+.inv .qsign .stamp{left:10px;top:30px}
+.inv .qnotes{margin-top:22px;border:1px solid var(--ink-line);padding:8px 10px;white-space:pre-wrap;direction:rtl;text-align:right;font-family:"IBM Plex Sans Arabic",Arial,sans-serif}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -158,6 +163,7 @@ footer.bar .wrap{display:flex;align-items:center;justify-content:space-between;g
     <button role="tab" id="tab-edit" aria-selected="true" data-t="edit">الفاتورة</button>
     <button role="tab" id="tab-prev" aria-selected="false" data-t="prev">المعاينة و PDF</button>
     <button role="tab" id="tab-set" aria-selected="false" data-t="set">الإعدادات</button>
+    <button role="tab" id="tab-qt" aria-selected="false" data-t="qt">عرض سعر</button>
   </div>
 </div></header>
 
@@ -199,13 +205,23 @@ footer.bar .wrap{display:flex;align-items:center;justify-content:space-between;g
 
     <div class="items" id="items"></div>
 
+    <div class="card" id="qtCard" hidden>
+      <h2>بيانات عرض السعر</h2>
+      <label class="f">صالح لمدة (أيام)
+        <input id="qtValid" type="number" inputmode="numeric" min="1" step="1">
+      </label>
+      <label class="f">ملاحظات (اختياري — تظهر في عرض السعر)
+        <textarea id="qtNotes" rows="2" placeholder="مثال: الأسعار شاملة الضريبة · التوصيل مجاني داخل مسقط"></textarea>
+      </label>
+    </div>
+
     <div class="card">
-      <h2>الخصم والدفع</h2>
+      <h2 id="payTitle">الخصم والدفع</h2>
       <div class="grid2">
         <label class="f">نسبة الخصم %
           <input id="disc" type="number" inputmode="decimal" min="0" max="100" step="0.5">
         </label>
-        <label class="f">نوع الدفع
+        <label class="f" id="ptypeWrap">نوع الدفع
           <select id="ptype">
             <option>Credit-card. / بطاقة إئتمان</option>
             <option>Cash / نقداً</option>
@@ -215,7 +231,7 @@ footer.bar .wrap{display:flex;align-items:center;justify-content:space-between;g
           </select>
         </label>
       </div>
-      <label class="f">وصف الدفع
+      <label class="f" id="pdescWrap">وصف الدفع
         <input id="pdesc" type="text" autocomplete="off">
       </label>
     </div>
@@ -227,9 +243,10 @@ footer.bar .wrap{display:flex;align-items:center;justify-content:space-between;g
 
     <div class="btnrow">
       <button class="btn ghost" id="newInv" type="button">فاتورة جديدة</button>
+      <button class="btn ghost" id="qtToInv" type="button" hidden>تحويل عرض السعر إلى فاتورة</button>
     </div>
     <div class="confirm" id="newConfirm" hidden>
-      <div>هتتمسح الأصناف الحالية ويتعمل رقم فاتورة جديد. متأكد؟</div>
+      <div id="newMsg">هتتمسح الأصناف الحالية ويتعمل رقم فاتورة جديد. متأكد؟</div>
       <div class="btnrow"><button class="btn pri" id="newYes" type="button">أيوه، فاتورة جديدة</button><button class="btn sec" id="newNo" type="button">رجوع</button></div>
     </div>
   </section>
@@ -239,6 +256,7 @@ footer.bar .wrap{display:flex;align-items:center;justify-content:space-between;g
     <div class="btnrow">
       <button class="btn pri" id="pdfBtn" type="button">حفظ / إرسال PDF</button>
     </div>
+    <div class="hint" id="pvTitle" style="font-weight:700;color:var(--fg)"></div>
     <div class="hint" id="pdfHint">التاريخ والوقت بيتسجلوا تلقائي لحظة فتح المعاينة. الزرار بيفتح لك المشاركة (واتساب، إيميل، حفظ في الملفات...).</div>
     <div class="pvwrap" id="pvwrap"><div class="pvscale" id="pvscale"></div></div>
   </section>
@@ -319,6 +337,13 @@ const nowLocal=()=>{const d=new Date();d.setMilliseconds(0);const p=n=>String(n)
 let INV=load('jinv.draft',null)||{no:START_NO,date:nowLocal(),cust:'وزارة التنمية الاجتماعية لجنة التنمية الاجتماعية  بولاية السويق',
   sman:'SM5266',disc:0,ptype:'Credit-card. / بطاقة إئتمان',pdesc:'Omani Riyal-VISA Card-8944',
   items:[{code:'08-0-1582',qty:49,price:7.35},{code:'10-0-1834',qty:49,price:8.4}]};
+/* QUOTE (2026-11-08): عرض سعر — same screen as the invoice, its own draft, number, validity and notes */
+let MODE=load('jinv.mode','inv');
+const QT_START='QT-2026-0001';
+const QT_DEF=()=>({no:QT_START,date:nowLocal(),cust:'',sman:INV.sman,disc:0,valid:7,notes:'',ptype:INV.ptype,pdesc:'',items:[]});
+const DOCS={inv:INV,qt:load('jinv.quote',null)||QT_DEF()};
+function saveDoc(){DOCS[MODE]=INV;save(MODE==='qt'?'jinv.quote':'jinv.draft',INV)}
+INV=DOCS[MODE];
 let byCode=new Map(P.map(p=>[p.code,p]));
 
 /* ---------- math (same as the Excel sheet) ---------- */
@@ -382,8 +407,8 @@ function renderSum(c){c=c||calc();
    <span class="k tot">G.Total / الإجمالي النهائي</span><span class="v tot">${f3(c.total)} ر.ع</span>
    <span class="k">عدد المشتريات</span><span class="v">${c.qty}</span>`;
   $('barTot').textContent=f3(c.total)+' ر.ع';$('barCount').textContent=c.lines.length+' صنف · '+c.qty+' قطعة';
-  $('topInv').textContent='No. '+INV.no;
-  save('jinv.draft',INV)}
+  $('topInv').innerHTML=(MODE==='qt'?'<span class="modetag">عرض سعر</span>':'')+'No. '+esc(INV.no);
+  saveDoc()}
 function addProduct(code){const p=byCode.get(code);if(!p)return;const ex=INV.items.find(i=>i.code===code);
   if(ex){ex.qty=(+ex.qty||0)+1;toast('زودت الكمية: '+p.en)}else{INV.items.push({code,qty:1,price:p.price,name:p.en+(p.ar?' / '+p.ar:'')});toast('اتضاف: '+p.en)}
   $('q').value='';renderResults();renderItems()}
@@ -398,7 +423,7 @@ function renderPick(){const q=norm($('smanQ').value),box=$('smanPick');
 /* ---------- invoice paper ---------- */
 function fmtDate(v){const d=new Date(v);if(isNaN(d))return v;const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],p=n=>String(n).padStart(2,'0');
   return days[d.getDay()]+', '+p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())}
-function invoiceHTML(){const c=calc();
+function invoiceHTML(){if(MODE==='qt')return quoteHTML();const c=calc();
   const rows=c.lines.map(l=>`<tr><td class="nm" colspan="4">${esc(nameOf(l))}</td></tr><tr><td></td><td>${l.qty}</td><td>${f3(l.price)}</td><td>${f3(l.net)}</td></tr>`).join('');
   return `<div class="inv">
   <div class="hd"><span class="l"><span class="en">Junaid</span><span class="en">1910</span><span class="ar">جنيد</span></span></div>
@@ -432,6 +457,40 @@ function invoiceHTML(){const c=calc();
   </div>
   <div class="words"><div>${esc(enWords(c.total))}</div><div class="ar">${esc(arWords(c.total))}</div></div>
   </div>`}
+function validUntil(){const d=new Date(INV.date);if(isNaN(d))return '';d.setDate(d.getDate()+(Math.max(1,+INV.valid||7)));const p=n=>String(n).padStart(2,'0');
+  return ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d.getDay()]+', '+p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()}
+function quoteHTML(){const c=calc();
+  const rows=c.lines.map(l=>`<tr><td class="nm" colspan="4">${esc(nameOf(l))}</td></tr><tr><td></td><td>${l.qty}</td><td>${f3(l.price)}</td><td>${f3(l.net)}</td></tr>`).join('');
+  return `<div class="inv">
+  <div class="hd"><span class="l"><span class="en">Junaid</span><span class="en">1910</span><span class="ar">جنيد</span></span></div>
+  <div class="cust">السادة الافاضل/${esc(INV.cust)}</div>
+  <div class="r"><b>${esc(S.company)}</b><b style="margin-right:120px">VAT ID : ${esc(S.vatId)}</b></div>
+  <div>${esc(S.addr)}</div>
+  <div class="mt"><b>CR No / <span class="ar-l">السجل التجاري</span> : ${esc(S.cr)}  |  Account No / <span class="ar-l">رقم الحساب</span> : ${esc(S.acct)}</b></div>
+  <div class="r"><b style="font-size:15px">QUOTATION / <span class="ar-l">عرض سعر</span></b><span style="flex:1;padding-left:120px"><b>Page No /</b> <span class="ar-l">صفحة رقم</span></span><b>${esc(S.page)}</b></div>
+  <div><b>Shop : <span class="ar-l">${esc(S.shop)}</span> CR # ${esc(S.cr)}</b></div>
+  <div>Bank : ${esc(S.bank)}  |  Swift : ${esc(S.swift)}</div>
+  <table class="tbl">
+    <tr class="hline"><td style="width:46%"><b>Quotation No /</b> <span class="ar-l">رقم عرض السعر</span></td><td><b>${esc(INV.no)}</b></td></tr>
+    <tr><td><b>Date /</b> <span class="ar-l">التاريخ</span></td><td><b>${esc(fmtDate(INV.date))}</b></td></tr>
+    <tr><td><b>Valid Until /</b> <span class="ar-l">صالح حتى</span></td><td><b>${esc(validUntil())}</b> (${Math.max(1,+INV.valid||7)} days)</td></tr>
+    <tr><td><b>Salesman /</b><span class="ar-l">البائع</span></td><td><b>${esc(smanLabel())}</b></td></tr>
+    <tr><td><b>Item /</b> <span class="ar-l">المنتج</span></td><td></td></tr>
+  </table>
+  <table class="ih"><thead><tr><th>Size<br><span class="ar-l">الحجم</span></th><th>Quantity<br><span class="ar-l">الكمية</span></th><th>Price<br><span class="ar-l">سعر الوحدة</span></th><th>Net<br><span class="ar-l">صافي الثمن</span></th></tr></thead><tbody>${rows}</tbody></table>
+  <div class="tot"><table>
+    <tr><td><b>Gross Value</b></td><td class="v">${f3(c.gross)}</td></tr>
+    ${c.d>0?`<tr><td><b>Discount (${+(c.d*100).toFixed(2)}%)/<span class="ar-l">خصم</span></b></td><td class="v">-${f3(c.disc)}</td></tr>`:''}
+    <tr><td><b>${c.incl?'VAT included/<span class="ar-l">ضريبة مشمولة</span>':'VAT/<span class="ar-l">ضريبة</span>'} (${Math.round(c.rate*100)}%)</b></td><td class="v">${f3(c.vat)}</td></tr>
+    <tr><td><b>G.Total</b></td><td class="v">${f3(c.total)}</td></tr>
+  </table></div>
+  <div class="cnt"><div><b>Total Quantity</b><div class="ar-l" style="text-align:right;margin-top:10px">إجمالي الكمية</div></div><div class="box">${c.qty}</div><div style="width:160px"></div></div>
+  <div class="words"><div>${esc(enWords(c.total))}</div><div class="ar">${esc(arWords(c.total))}</div></div>
+  ${INV.notes&&INV.notes.trim()?`<div class="qnotes"><b>ملاحظات / Notes:</b> ${esc(INV.notes)}</div>`:''}
+  <div class="qsign"><b>Authorized Signature & Stamp</b><div class="ar-l" style="margin-top:8px">التوقيع والختم المعتمد</div>
+    <img class="stamp" src="${STAMP}" alt="ختم جنيد للعطور"></div>
+  <div style="margin-top:10px;font-size:11px">This quotation is not a tax invoice. Prices are valid until the date above. / <span class="ar-l">هذا عرض سعر وليس فاتورة ضريبية، والأسعار سارية حتى التاريخ أعلاه.</span></div>
+  </div>`}
 function renderPreview(){const sc=$('pvscale');sc.innerHTML=invoiceHTML();const w=$('pvwrap').clientWidth-20;const k=Math.min(1,w/794);
   sc.style.transform=`scale(${k})`;sc.style.width='794px';const h=sc.firstElementChild.offsetHeight;$('pvwrap').style.height=(h*k+20)+'px';
   sc.style.transformOrigin='top right';sc.style.marginRight='0'}
@@ -448,7 +507,7 @@ async function buildPdf(){
   while(y<canvas.height-2){const h=Math.min(pxPerPage,canvas.height-y);const pc=document.createElement('canvas');pc.width=canvas.width;pc.height=h;
     const ctx=pc.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,pc.width,h);ctx.drawImage(canvas,0,y,canvas.width,h,0,0,canvas.width,h);
     if(!first)pdf.addPage();pdf.addImage(pc.toDataURL('image/jpeg',0.92),'JPEG',0,0,pw,h*pw/canvas.width);first=false;y+=h}
-  const name='Junaid-Invoice-'+INV.no+'.pdf';
+  const name=(MODE==='qt'?'Junaid-Quotation-':'Junaid-Invoice-')+INV.no+'.pdf';
   return new File([pdf.output('blob')],name,{type:'application/pdf'})}
 function setPdfBtn(t,dis){const b=$('pdfBtn');b.textContent=t;b.disabled=!!dis}
 function preparePdf(){pdfFile=null;
@@ -467,7 +526,14 @@ async function makePdf(){
   }catch(e){if(e&&e.name==='AbortError')return;try{downloadFile(f);toast('اتحفظ: '+f.name)}catch(_){toast('ماقدرتش أعمل الـ PDF، جرّب تاني')}}}
 
 /* ---------- tabs ---------- */
-function show(t){for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',b.dataset.t===t);
+function setMode(m){if(m===MODE)return;saveDoc();MODE=m;save('jinv.mode',m);INV=DOCS[m];fillForms();renderItems()}
+function applyModeUI(){const q=MODE==='qt';$('qtCard').hidden=!q;$('ptypeWrap').hidden=q;$('pdescWrap').hidden=q;$('payTitle').textContent=q?'الخصم':'الخصم والدفع';
+  $('newInv').textContent=q?'عرض سعر جديد':'فاتورة جديدة';$('qtToInv').hidden=!q;
+  $('newMsg').textContent=q?'هتتمسح الأصناف الحالية ويتعمل رقم عرض سعر جديد. متأكد؟':'هتتمسح الأصناف الحالية ويتعمل رقم فاتورة جديد. متأكد؟';
+  $('newYes').textContent=q?'أيوه، عرض سعر جديد':'أيوه، فاتورة جديدة';$('pvTitle').textContent=q?'معاينة: عرض سعر رقم '+INV.no:'معاينة: فاتورة ضريبية رقم '+INV.no;
+  $('tab-prev').textContent='المعاينة و PDF';$('pdfBtn').dataset.kind=q?'qt':'inv'}
+function show(t){if(t==='edit')setMode('inv');if(t==='qt'){setMode('qt');t='edit'}applyModeUI();
+  for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',t==='edit'?b.dataset.t===(MODE==='qt'?'qt':'edit'):b.dataset.t===t);
   $('s-edit').hidden=t!=='edit';$('s-prev').hidden=t!=='prev';$('s-set').hidden=t!=='set';
   $('barPdf').hidden=t==='prev';stampNow();if(t==='prev'){renderPreview();preparePdf()}window.scrollTo(0,0)}
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)show(b.dataset.t)});
@@ -504,31 +570,37 @@ $('items').addEventListener('click',e=>{const t=e.target;let i;
 $('items').addEventListener('change',e=>{const t=e.target;let i;
   if((i=t.dataset.qty)!==undefined){INV.items[i].qty=Math.max(0,+t.value||0);renderItems()}
   if((i=t.dataset.price)!==undefined){INV.items[i].price=Math.max(0,+t.value||0);renderItems()}});
-$('cust').addEventListener('input',e=>{INV.cust=e.target.value;save('jinv.draft',INV)});
+$('cust').addEventListener('input',e=>{INV.cust=e.target.value;saveDoc()});
 $('disc').addEventListener('input',e=>{INV.disc=+e.target.value||0;renderSum()});
-$('ptype').addEventListener('change',e=>{INV.ptype=e.target.value;save('jinv.draft',INV)});
-$('pdesc').addEventListener('input',e=>{INV.pdesc=e.target.value;save('jinv.draft',INV)});
+$('ptype').addEventListener('change',e=>{INV.ptype=e.target.value;saveDoc()});
+$('pdesc').addEventListener('input',e=>{INV.pdesc=e.target.value;saveDoc()});
 $('smanQ').addEventListener('focus',renderPick);$('smanQ').addEventListener('input',renderPick);
-$('smanPick').addEventListener('click',e=>{const b=e.target.closest('[data-sman]');if(!b)return;INV.sman=b.dataset.sman;$('smanQ').value=smanLabel();$('smanPick').hidden=true;save('jinv.draft',INV)});
+$('smanPick').addEventListener('click',e=>{const b=e.target.closest('[data-sman]');if(!b)return;INV.sman=b.dataset.sman;$('smanQ').value=smanLabel();$('smanPick').hidden=true;saveDoc()});
 document.addEventListener('click',e=>{if(!e.target.closest('#smanPick')&&e.target!==$('smanQ'))$('smanPick').hidden=true});
 $('newInv').addEventListener('click',()=>{$('newConfirm').hidden=false});
 $('newNo').addEventListener('click',()=>{$('newConfirm').hidden=true});
 $('newYes').addEventListener('click',()=>{const n=String(INV.no).replace(/\d+$/,m=>String(BigInt(m)+1n).padStart(m.length,'0'));
-  INV={...INV,no:n,date:nowLocal(),cust:'',disc:0,items:[]};$('newConfirm').hidden=true;fillForms();renderItems();toast('فاتورة جديدة رقم '+n)});
+  INV={...INV,no:n,date:nowLocal(),cust:'',disc:0,items:[],notes:''};DOCS[MODE]=INV;applyModeUI();$('newConfirm').hidden=true;fillForms();renderItems();toast((MODE==='qt'?'عرض سعر جديد رقم ':'فاتورة جديدة رقم ')+n)});
 
 /* ---------- settings ---------- */
 const SET_IDS=['company','vatId','cr','addr','bank','swift','acct','shop','page','vatRate','vatIncl'];
 function fillForms(){for(const k of SET_IDS)$(k).value=S[k];$('invNo').value=INV.no;$('invDate').textContent=fmtDate(INV.date);
-  $('cust').value=INV.cust;$('disc').value=INV.disc||'';$('ptype').value=INV.ptype;$('pdesc').value=INV.pdesc;$('smanQ').value=smanLabel()}
+  $('cust').value=INV.cust;$('disc').value=INV.disc||'';$('ptype').value=INV.ptype;$('pdesc').value=INV.pdesc;$('smanQ').value=smanLabel();if($('qtValid')){$('qtValid').value=INV.valid||7;$('qtNotes').value=INV.notes||''}}
 for(const k of SET_IDS)$(k).addEventListener('input',e=>{S[k]=k==='vatRate'?(+e.target.value||0):e.target.value;save('jinv.settings',S);renderSum()});
 $('vatIncl').addEventListener('change',e=>{S.vatIncl=e.target.value;save('jinv.settings',S);renderSum()});
 $('invNo').addEventListener('input',e=>{INV.no=e.target.value;renderSum()});
-function stampNow(){INV.date=nowLocal();save('jinv.draft',INV);$('invDate').textContent=fmtDate(INV.date)}
+function stampNow(){INV.date=nowLocal();saveDoc();$('invDate').textContent=fmtDate(INV.date)}
 setInterval(()=>{if(!$('s-set').hidden)stampNow()},1000);
+$('qtValid').addEventListener('input',e=>{INV.valid=Math.max(1,parseInt(e.target.value,10)||7);saveDoc()});
+$('qtNotes').addEventListener('input',e=>{INV.notes=e.target.value;saveDoc()});
+$('qtToInv').addEventListener('click',()=>{const q=INV;if(!q.items.length){toast('ضيف منتج الأول');return}
+  const inv=DOCS.inv;const n=String(inv.no).replace(/\d+$/,m=>String(BigInt(m)+1n).padStart(m.length,'0'));
+  DOCS.inv={...inv,no:inv.items.length?n:inv.no,date:nowLocal(),cust:q.cust,sman:q.sman,disc:q.disc,items:q.items.map(i=>({...i}))};
+  save('jinv.draft',DOCS.inv);saveDoc();show('edit');toast('اتحوّل لفاتورة رقم '+DOCS.inv.no)});
 $('resetSet').addEventListener('click',()=>{S=Object.assign({},DEF);save('jinv.settings',S);fillForms();renderSum();toast('رجعت البيانات الأصلية')});
 
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-fillForms();renderItems();
+fillForms();renderItems();show(MODE==='qt'?'qt':'edit');
 })();
 </script>
 
