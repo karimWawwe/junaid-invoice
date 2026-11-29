@@ -255,9 +255,10 @@ footer.bar .wrap{display:flex;align-items:center;justify-content:space-between;g
   <section id="s-prev" hidden>
     <div class="btnrow">
       <button class="btn pri" id="pdfBtn" type="button">حفظ / إرسال PDF</button>
+      <button class="btn sec" id="saveBtn" type="button">💾 حفظ على سطح المكتب</button>
     </div>
     <div class="hint" id="pvTitle" style="font-weight:700;color:var(--fg)"></div>
-    <div class="hint" id="pdfHint">التاريخ والوقت بيتسجلوا تلقائي لحظة فتح المعاينة. الزرار بيفتح لك المشاركة (واتساب، إيميل، حفظ في الملفات...).</div>
+    <div class="hint" id="pdfHint">التاريخ والوقت بيتسجلوا تلقائي لحظة فتح المعاينة. زرار «إرسال» بيفتح لك المشاركة (واتساب، إيميل...)، وزرار «حفظ على سطح المكتب» بيحفظ الملف مباشرة على الكمبيوتر.</div>
     <div class="pvwrap" id="pvwrap"><div class="pvscale" id="pvscale"></div></div>
   </section>
 
@@ -509,7 +510,7 @@ async function buildPdf(){
     if(!first)pdf.addPage();pdf.addImage(pc.toDataURL('image/jpeg',0.92),'JPEG',0,0,pw,h*pw/canvas.width);first=false;y+=h}
   const name=(MODE==='qt'?'Junaid-Quotation-':'Junaid-Invoice-')+INV.no+'.pdf';
   return new File([pdf.output('blob')],name,{type:'application/pdf'})}
-function setPdfBtn(t,dis){const b=$('pdfBtn');b.textContent=t;b.disabled=!!dis}
+function setPdfBtn(t,dis){const b=$('pdfBtn');b.textContent=t;b.disabled=!!dis;const sv=$('saveBtn');if(sv)sv.disabled=!!dis}
 function preparePdf(){pdfFile=null;
   if(!INV.items.length){setPdfBtn('ضيف منتج الأول',true);return}
   if(!window.html2canvas||!window.jspdf){setPdfBtn('حفظ / إرسال PDF');return}
@@ -525,6 +526,19 @@ async function makePdf(){
     else{downloadFile(f);toast('اتحفظ: '+f.name)}
   }catch(e){if(e&&e.name==='AbortError')return;try{downloadFile(f);toast('اتحفظ: '+f.name)}catch(_){toast('ماقدرتش أعمل الـ PDF، جرّب تاني')}}}
 
+/* save straight to a folder (Desktop by default) — Chrome/Edge on a computer; elsewhere a normal download */
+async function savePdf(){
+  if(!INV.items.length){toast('ضيف منتج واحد على الأقل الأول');return}
+  if(!pdfFile){preparePdf();toast('الـ PDF بيتجهز، اضغط تاني بعد ثانية');return}
+  const f=pdfFile;
+  if(window.showSaveFilePicker){
+    try{
+      const h=await window.showSaveFilePicker({suggestedName:f.name,startIn:'desktop',id:'junaid-pdf',types:[{description:'PDF',accept:{'application/pdf':['.pdf']}}]});
+      const w=await h.createWritable();await w.write(f);await w.close();toast('اتحفظ: '+h.name);return
+    }catch(e){if(e&&e.name==='AbortError')return}
+  }
+  downloadFile(f);toast('اتحفظ في التنزيلات: '+f.name)}
+
 /* ---------- tabs ---------- */
 function setMode(m){if(m===MODE)return;saveDoc();MODE=m;save('jinv.mode',m);INV=DOCS[m];fillForms();renderItems()}
 function applyModeUI(){const q=MODE==='qt';$('qtCard').hidden=!q;$('ptypeWrap').hidden=q;$('pdescWrap').hidden=q;$('payTitle').textContent=q?'الخصم':'الخصم والدفع';
@@ -538,7 +552,7 @@ function show(t){if(t==='edit')setMode('inv');if(t==='qt'){setMode('qt');t='edit
   $('barPdf').hidden=t==='prev';stampNow();if(t==='prev'){renderPreview();preparePdf()}window.scrollTo(0,0)}
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)show(b.dataset.t)});
 $('barPdf').addEventListener('click',()=>show('prev'));
-$('pdfBtn').addEventListener('click',makePdf);
+$('pdfBtn').addEventListener('click',makePdf);$('saveBtn').addEventListener('click',savePdf);
 window.addEventListener('resize',()=>{if(!$('s-prev').hidden)renderPreview()});
 
 /* ---------- events: edit ---------- */
