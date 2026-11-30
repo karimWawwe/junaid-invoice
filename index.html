@@ -146,6 +146,12 @@ footer.bar .wrap{display:flex;align-items:center;justify-content:space-between;g
 .autodt{border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:10px 12px;font-size:15px;color:var(--fg);direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
 .badge{display:inline-block;background:var(--ok);color:#fff;border-radius:999px;font-size:11px;padding:1px 8px;margin-inline-start:6px;vertical-align:middle}
 .offscreen{position:fixed;left:-10000px;top:0;pointer-events:none}
+.inv .xs{position:absolute;z-index:5}
+.inv .xs img{width:100%;display:block;opacity:.95;pointer-events:none}
+.inv .xs .xs-h,.inv .xs .xs-x{display:none}
+#pvscale .xs{cursor:move;outline:1.5px dashed #b08a4a;outline-offset:2px;touch-action:none}
+#pvscale .xs .xs-h{display:block;position:absolute;right:-12px;bottom:-12px;width:26px;height:26px;border-radius:50%;background:#5b4636;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:nwse-resize;touch-action:none}
+#pvscale .xs .xs-x{display:flex;position:absolute;left:-12px;top:-12px;width:26px;height:26px;border-radius:50%;background:#b91c1c;color:#fff;border:3px solid #fff;align-items:center;justify-content:center;font:700 14px/1 Arial;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 @media (max-width:420px){.tabs button{font-size:13.5px;padding:9px 2px}}
 .modetag{display:inline-block;background:var(--gold);color:#fff;border-radius:999px;font-size:11px;padding:1px 8px;margin-inline-end:6px;vertical-align:middle}
 .inv .qsign{margin-top:46px;position:relative;min-height:170px}
@@ -257,8 +263,9 @@ footer.bar .wrap{display:flex;align-items:center;justify-content:space-between;g
       <button class="btn pri" id="pdfBtn" type="button">حفظ / إرسال PDF</button>
       <button class="btn sec" id="saveBtn" type="button">💾 حفظ على سطح المكتب</button>
     </div>
+    <div class="btnrow"><button class="btn ghost" id="addStamp" type="button">➕ ختم إضافي</button></div>
     <div class="hint" id="pvTitle" style="font-weight:700;color:var(--fg)"></div>
-    <div class="hint" id="pdfHint">التاريخ والوقت بيتسجلوا تلقائي لحظة فتح المعاينة. زرار «إرسال» بيفتح لك المشاركة (واتساب، إيميل...)، وزرار «حفظ على سطح المكتب» بيحفظ الملف مباشرة على الكمبيوتر.</div>
+    <div class="hint" id="pdfHint">رقم الفاتورة بيزيد واحد تلقائي بعد كل إرسال أو حفظ. الختم الإضافي: اسحبه لأي مكان، وكبّره أو صغّره من الدائرة البني، وامسحه من ×. التاريخ والوقت بيتسجلوا تلقائي لحظة فتح المعاينة. زرار «إرسال» بيفتح لك المشاركة (واتساب، إيميل...)، وزرار «حفظ على سطح المكتب» بيحفظ الملف مباشرة على الكمبيوتر.</div>
     <div class="pvwrap" id="pvwrap"><div class="pvscale" id="pvscale"></div></div>
   </section>
 
@@ -355,7 +362,7 @@ function calc(){
   const lines=INV.items.map(it=>({...it,net:r3((+it.qty||0)*(+it.price||0))}));
   const gross=r3(lines.reduce((a,l)=>a+l.net,0));
   const disc=r3(gross*d);
-  const vat=incl?r3((gross-disc)*rate/(1+rate)):r3((gross-disc)*rate);
+  const vat=incl?0:r3((gross-disc)*rate);   /* 2026-11-30: total already includes VAT, so the VAT line shows 0.000 */
   const total=r3(gross-disc+(incl?0:vat));
   const qty=lines.reduce((a,l)=>a+(+l.qty||0),0);
   return {lines,gross,disc,vat,total,qty,rate,incl,d};
@@ -457,7 +464,7 @@ function invoiceHTML(){if(MODE==='qt')return quoteHTML();const c=calc();
     <div class="paid"><span>Paid Amount</span><span class="v">${f3(c.total)}</span></div>
   </div>
   <div class="words"><div>${esc(enWords(c.total))}</div><div class="ar">${esc(arWords(c.total))}</div></div>
-  </div>`}
+  ${xsHTML()}</div>`}
 function validUntil(){const d=new Date(INV.date);if(isNaN(d))return '';d.setDate(d.getDate()+(Math.max(1,+INV.valid||7)));const p=n=>String(n).padStart(2,'0');
   return ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d.getDay()]+', '+p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()}
 function quoteHTML(){const c=calc();
@@ -491,10 +498,35 @@ function quoteHTML(){const c=calc();
   <div class="qsign"><b>Authorized Signature & Stamp</b><div class="ar-l" style="margin-top:8px">التوقيع والختم المعتمد</div>
     <img class="stamp" src="${STAMP}" alt="ختم جنيد للعطور"></div>
   <div style="margin-top:10px;font-size:11px">This quotation is not a tax invoice. Prices are valid until the date above. / <span class="ar-l">هذا عرض سعر وليس فاتورة ضريبية، والأسعار سارية حتى التاريخ أعلاه.</span></div>
-  </div>`}
+  ${xsHTML()}</div>`}
 function renderPreview(){const sc=$('pvscale');sc.innerHTML=invoiceHTML();const w=$('pvwrap').clientWidth-20;const k=Math.min(1,w/794);
   sc.style.transform=`scale(${k})`;sc.style.width='794px';const h=sc.firstElementChild.offsetHeight;$('pvwrap').style.height=(h*k+20)+'px';
   sc.style.transformOrigin='top right';sc.style.marginRight='0'}
+
+/* ---------- extra stamps (2026-11-30): same stamp as the printed one, added from the preview, moved by dragging, resized from the brown dot ---------- */
+function xsHTML(){return (INV.xs||[]).map((z,i)=>`<div class="xs" data-xs="${i}" style="left:${z.x}px;top:${z.y}px;width:${z.w}px"><img src="${STAMP}" alt="ختم"><span class="xs-h" data-xh="${i}"></span><span class="xs-x" data-xx="${i}">×</span></div>`).join('')}
+function xsChanged(){saveDoc();preparePdf()}
+$('addStamp').addEventListener('click',()=>{INV.xs=INV.xs||[];const n=INV.xs.length;INV.xs.push({x:322+n*20,y:820+n*20,w:150});renderPreview();xsChanged();toast('اتضاف ختم — اسحبه للمكان اللي تحبه')});
+(function(){let drag=null;
+  const k=()=>{const m=/scale\(([\d.]+)\)/.exec($('pvscale').style.transform);return m?+m[1]:1};
+  $('pvwrap').addEventListener('pointerdown',e=>{
+    const x=e.target.closest('[data-xx]');if(x){INV.xs.splice(+x.dataset.xx,1);renderPreview();xsChanged();return}
+    const box=e.target.closest('.xs');if(!box)return;e.preventDefault();
+    const i=+box.dataset.xs,z=INV.xs[i];drag={i,box,z,res:!!e.target.closest('[data-xh]'),sx:e.clientX,sy:e.clientY,ox:z.x,oy:z.y,ow:z.w,k:k()};
+    box.setPointerCapture&&box.setPointerCapture(e.pointerId)});
+  window.addEventListener('pointermove',e=>{if(!drag)return;e.preventDefault();
+    const dx=(e.clientX-drag.sx)/drag.k,dy=(e.clientY-drag.sy)/drag.k,z=drag.z;
+    if(drag.res){z.w=Math.round(Math.max(50,Math.min(500,drag.ow+dx)));drag.box.style.width=z.w+'px'}
+    else{z.x=Math.round(Math.max(-40,Math.min(794-z.w+40,drag.ox+dx)));z.y=Math.round(Math.max(-40,Math.min(1600,drag.oy+dy)));drag.box.style.left=z.x+'px';drag.box.style.top=z.y+'px'}},{passive:false});
+  const end=()=>{if(!drag)return;drag=null;xsChanged()};
+  window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end)})();
+
+/* ---------- sequential numbers (2026-11-30): after an invoice / quotation is sent or saved, the next one gets the following number, same items ---------- */
+function nextNo(no){return String(no).replace(/\d+$/,m=>String(BigInt(m)+1n).padStart(m.length,'0'))}
+function advanceNo(){const done=INV.no;INV.no=nextNo(INV.no);INV.date=nowLocal();saveDoc();
+  if($('invNo'))$('invNo').value=INV.no;if($('invDate'))$('invDate').textContent=fmtDate(INV.date);
+  applyModeUI();renderSum();if(!$('s-prev').hidden){renderPreview();preparePdf()}
+  setTimeout(()=>toast('تم '+(MODE==='qt'?'عرض السعر':'الفاتورة')+' رقم '+done+' — '+(MODE==='qt'?'العرض':'الفاتورة')+' الجاية رقم '+INV.no),1900)}
 
 /* ---------- PDF ---------- */
 let pdfFile=null,pdfBusy=null;
@@ -524,7 +556,8 @@ async function makePdf(){
   try{
     if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:f.name})}
     else{downloadFile(f);toast('اتحفظ: '+f.name)}
-  }catch(e){if(e&&e.name==='AbortError')return;try{downloadFile(f);toast('اتحفظ: '+f.name)}catch(_){toast('ماقدرتش أعمل الـ PDF، جرّب تاني')}}}
+    advanceNo();
+  }catch(e){if(e&&e.name==='AbortError')return;try{downloadFile(f);toast('اتحفظ: '+f.name);advanceNo()}catch(_){toast('ماقدرتش أعمل الـ PDF، جرّب تاني')}}}
 
 /* save straight to a folder (Desktop by default) — Chrome/Edge on a computer; elsewhere a normal download */
 async function savePdf(){
@@ -534,10 +567,10 @@ async function savePdf(){
   if(window.showSaveFilePicker){
     try{
       const h=await window.showSaveFilePicker({suggestedName:f.name,startIn:'desktop',id:'junaid-pdf',types:[{description:'PDF',accept:{'application/pdf':['.pdf']}}]});
-      const w=await h.createWritable();await w.write(f);await w.close();toast('اتحفظ: '+h.name);return
+      const w=await h.createWritable();await w.write(f);await w.close();toast('اتحفظ: '+h.name);advanceNo();return
     }catch(e){if(e&&e.name==='AbortError')return}
   }
-  downloadFile(f);toast('اتحفظ في التنزيلات: '+f.name)}
+  downloadFile(f);toast('اتحفظ في التنزيلات: '+f.name);advanceNo()}
 
 /* ---------- tabs ---------- */
 function setMode(m){if(m===MODE)return;saveDoc();MODE=m;save('jinv.mode',m);INV=DOCS[m];fillForms();renderItems()}

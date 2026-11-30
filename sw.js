@@ -1,4 +1,4 @@
-const C='jinv-v3';
+const C='jinv-v4';
 const CORE=['./','index.html','manifest.json','apple-touch-icon.png','icon-192.png','icon-512.png',
  'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
  'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];
