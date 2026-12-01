@@ -144,6 +144,9 @@ footer.bar .wrap{display:flex;align-items:center;justify-content:space-between;g
 .cp .p{font-weight:700;color:var(--brand);direction:ltr;font-variant-numeric:tabular-nums}
 .cp button{border:0;background:transparent;color:var(--danger);font-size:13px;padding:4px}
 .autodt{border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:10px 12px;font-size:15px;color:var(--fg);direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+.dtmode{border:0;cursor:pointer;display:inline-block;background:var(--ok);color:#fff;border-radius:999px;font-size:11px;padding:2px 10px;margin-inline-start:6px;vertical-align:middle;font:inherit;font-size:11px}
+.dtmode.man{background:#b45309}
+.dtin{width:100%;box-sizing:border-box;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
 .badge{display:inline-block;background:var(--ok);color:#fff;border-radius:999px;font-size:11px;padding:1px 8px;margin-inline-start:6px;vertical-align:middle}
 .offscreen{position:fixed;left:-10000px;top:0;pointer-events:none}
 .inv .xs{position:absolute;z-index:5}
@@ -265,7 +268,7 @@ footer.bar .wrap{display:flex;align-items:center;justify-content:space-between;g
     </div>
     <div class="btnrow"><button class="btn ghost" id="addStamp" type="button">➕ ختم إضافي</button></div>
     <div class="hint" id="pvTitle" style="font-weight:700;color:var(--fg)"></div>
-    <div class="hint" id="pdfHint">رقم الفاتورة بيزيد واحد تلقائي بعد كل إرسال أو حفظ. الختم الإضافي: اسحبه لأي مكان، وكبّره أو صغّره من الدائرة البني، وامسحه من ×. التاريخ والوقت بيتسجلوا تلقائي لحظة فتح المعاينة. زرار «إرسال» بيفتح لك المشاركة (واتساب، إيميل...)، وزرار «حفظ على سطح المكتب» بيحفظ الملف مباشرة على الكمبيوتر.</div>
+    <div class="hint" id="pdfHint">رقم الفاتورة بيزيد واحد تلقائي بعد كل إرسال أو حفظ. الختم الإضافي: اسحبه لأي مكان، وكبّره أو صغّره من الدائرة البني، وامسحه من ×. التاريخ والوقت بيتسجلوا تلقائي لحظة فتح المعاينة، ولو عايز تاريخ تاني اضغط «تلقائي» في الإعدادات واكتب التاريخ — وبعد الإرسال بيرجع تلقائي للفاتورة الجاية. زرار «إرسال» بيفتح لك المشاركة (واتساب، إيميل...)، وزرار «حفظ على سطح المكتب» بيحفظ الملف مباشرة على الكمبيوتر.</div>
     <div class="pvwrap" id="pvwrap"><div class="pvscale" id="pvscale"></div></div>
   </section>
 
@@ -275,7 +278,7 @@ footer.bar .wrap{display:flex;align-items:center;justify-content:space-between;g
       <h2>بيانات الفاتورة</h2>
       <div class="grid2">
         <label class="f">رقم الفاتورة <input id="invNo" type="text" inputmode="numeric"></label>
-        <label class="f">التاريخ والوقت <span class="badge">تلقائي</span><div class="autodt" id="invDate"></div></label>
+        <div class="f">التاريخ والوقت <button type="button" class="dtmode" id="dtMode" aria-pressed="false">تلقائي</button><div class="autodt" id="invDate"></div><input type="datetime-local" step="1" id="invDateIn" class="dtin" hidden aria-label="تاريخ ووقت الفاتورة"></div>
         <label class="f">رقم الصفحة <input id="page" type="text"></label>
         <label class="f">اسم الفرع (Shop) <input id="shop" type="text"></label>
       </div>
@@ -523,7 +526,7 @@ $('addStamp').addEventListener('click',()=>{INV.xs=INV.xs||[];const n=INV.xs.len
 
 /* ---------- sequential numbers (2026-11-30): after an invoice / quotation is sent or saved, the next one gets the following number, same items ---------- */
 function nextNo(no){return String(no).replace(/\d+$/,m=>String(BigInt(m)+1n).padStart(m.length,'0'))}
-function advanceNo(){const done=INV.no;INV.no=nextNo(INV.no);INV.date=nowLocal();saveDoc();
+function advanceNo(){const done=INV.no;INV.no=nextNo(INV.no);INV.manualDate=false;INV.date=nowLocal();saveDoc();dtUI();
   if($('invNo'))$('invNo').value=INV.no;if($('invDate'))$('invDate').textContent=fmtDate(INV.date);
   applyModeUI();renderSum();if(!$('s-prev').hidden){renderPreview();preparePdf()}
   setTimeout(()=>toast('تم '+(MODE==='qt'?'عرض السعر':'الفاتورة')+' رقم '+done+' — '+(MODE==='qt'?'العرض':'الفاتورة')+' الجاية رقم '+INV.no),1900)}
@@ -627,22 +630,27 @@ document.addEventListener('click',e=>{if(!e.target.closest('#smanPick')&&e.targe
 $('newInv').addEventListener('click',()=>{$('newConfirm').hidden=false});
 $('newNo').addEventListener('click',()=>{$('newConfirm').hidden=true});
 $('newYes').addEventListener('click',()=>{const n=String(INV.no).replace(/\d+$/,m=>String(BigInt(m)+1n).padStart(m.length,'0'));
-  INV={...INV,no:n,date:nowLocal(),cust:'',disc:0,items:[],notes:''};DOCS[MODE]=INV;applyModeUI();$('newConfirm').hidden=true;fillForms();renderItems();toast((MODE==='qt'?'عرض سعر جديد رقم ':'فاتورة جديدة رقم ')+n)});
+  INV={...INV,no:n,date:nowLocal(),manualDate:false,cust:'',disc:0,items:[],notes:''};DOCS[MODE]=INV;applyModeUI();$('newConfirm').hidden=true;fillForms();renderItems();toast((MODE==='qt'?'عرض سعر جديد رقم ':'فاتورة جديدة رقم ')+n)});
 
 /* ---------- settings ---------- */
 const SET_IDS=['company','vatId','cr','addr','bank','swift','acct','shop','page','vatRate','vatIncl'];
-function fillForms(){for(const k of SET_IDS)$(k).value=S[k];$('invNo').value=INV.no;$('invDate').textContent=fmtDate(INV.date);
+function fillForms(){for(const k of SET_IDS)$(k).value=S[k];$('invNo').value=INV.no;$('invDate').textContent=fmtDate(INV.date);dtUI();
   $('cust').value=INV.cust;$('disc').value=INV.disc||'';$('ptype').value=INV.ptype;$('pdesc').value=INV.pdesc;$('smanQ').value=smanLabel();if($('qtValid')){$('qtValid').value=INV.valid||7;$('qtNotes').value=INV.notes||''}}
 for(const k of SET_IDS)$(k).addEventListener('input',e=>{S[k]=k==='vatRate'?(+e.target.value||0):e.target.value;save('jinv.settings',S);renderSum()});
 $('vatIncl').addEventListener('change',e=>{S.vatIncl=e.target.value;save('jinv.settings',S);renderSum()});
 $('invNo').addEventListener('input',e=>{INV.no=e.target.value;renderSum()});
-function stampNow(){INV.date=nowLocal();saveDoc();$('invDate').textContent=fmtDate(INV.date)}
+function dtUI(){const m=!!INV.manualDate,b=$('dtMode'),i=$('invDateIn'),a=$('invDate');if(!b)return;
+  b.textContent=m?'يدوي — اضغط للتلقائي':'تلقائي — اضغط للتعديل';b.classList.toggle('man',m);b.setAttribute('aria-pressed',m);
+  a.hidden=m;i.hidden=!m;a.textContent=fmtDate(INV.date);if(m&&document.activeElement!==i)i.value=String(INV.date).slice(0,19)}
+function stampNow(){if(!INV.manualDate)INV.date=nowLocal();saveDoc();dtUI()}
+$('dtMode').addEventListener('click',()=>{INV.manualDate=!INV.manualDate;if(!INV.manualDate)INV.date=nowLocal();saveDoc();dtUI();if(INV.manualDate){const i=$('invDateIn');i.focus();try{i.showPicker&&i.showPicker()}catch(e){}}renderSum&&renderSum()});
+$('invDateIn').addEventListener('input',e=>{const v=e.target.value;if(!v)return;INV.date=v.length===16?v+':00':v;saveDoc();$('invDate').textContent=fmtDate(INV.date)});
 setInterval(()=>{if(!$('s-set').hidden)stampNow()},1000);
 $('qtValid').addEventListener('input',e=>{INV.valid=Math.max(1,parseInt(e.target.value,10)||7);saveDoc()});
 $('qtNotes').addEventListener('input',e=>{INV.notes=e.target.value;saveDoc()});
 $('qtToInv').addEventListener('click',()=>{const q=INV;if(!q.items.length){toast('ضيف منتج الأول');return}
   const inv=DOCS.inv;const n=String(inv.no).replace(/\d+$/,m=>String(BigInt(m)+1n).padStart(m.length,'0'));
-  DOCS.inv={...inv,no:inv.items.length?n:inv.no,date:nowLocal(),cust:q.cust,sman:q.sman,disc:q.disc,items:q.items.map(i=>({...i}))};
+  DOCS.inv={...inv,no:inv.items.length?n:inv.no,date:nowLocal(),manualDate:false,cust:q.cust,sman:q.sman,disc:q.disc,items:q.items.map(i=>({...i}))};
   save('jinv.draft',DOCS.inv);saveDoc();show('edit');toast('اتحوّل لفاتورة رقم '+DOCS.inv.no)});
 $('resetSet').addEventListener('click',()=>{S=Object.assign({},DEF);save('jinv.settings',S);fillForms();renderSum();toast('رجعت البيانات الأصلية')});
 
