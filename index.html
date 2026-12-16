@@ -40,6 +40,13 @@ header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;backgroun
 .logo{display:flex;align-items:baseline;gap:10px;color:var(--brand);white-space:nowrap}
 .logo .en{font-family:var(--f-logo-en);font-style:italic;font-weight:800;font-size:20px;direction:ltr}
 .logo .ar{font-family:var(--f-logo-ar);font-weight:700;font-size:22px}
+.prtw{display:flex;align-items:center;gap:8px}
+.prt{border:1px solid var(--line);background:var(--surface-2);color:var(--fg);width:34px;height:34px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.prt:hover{background:var(--surface)}.prt:focus-visible{outline:2px solid var(--brand);outline-offset:2px}.prt[disabled]{opacity:.5;cursor:wait}
+#printArea{display:none}
+@media print{@page{size:A4;margin:0}html,body{background:#fff!important}body>*:not(#printArea){display:none!important}#printArea{display:block}
+  #printArea .pp{width:210mm;height:297mm;position:relative;overflow:hidden;page-break-after:always;break-after:page}#printArea .pp:last-child{page-break-after:auto;break-after:auto}
+  #printArea img{position:absolute;display:block}}
 .invno{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;text-align:left;direction:ltr}
 .tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding-block:0 8px}
 .tabs button{border:0;background:transparent;padding:9px 4px;border-radius:10px;color:var(--muted);font-weight:600}
@@ -173,7 +180,8 @@ footer.bar .wrap{display:flex;align-items:center;justify-content:space-between;g
 <header class="top"><div class="wrap">
   <div class="brandrow">
     <div class="logo"><span class="en">Junaid 1910</span><span class="ar">جنيد</span></div>
-    <div class="invno" id="topInv"></div>
+    <div class="prtw"><div class="invno" id="topInv"></div>
+      <button class="prt" id="prtBtn" type="button" title="طباعة" aria-label="طباعة"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg></button></div>
   </div>
   <div class="tabs" role="tablist">
     <button role="tab" id="tab-edit" aria-selected="true" data-t="edit">الفاتورة</button>
@@ -340,6 +348,7 @@ footer.bar .wrap{display:flex;align-items:center;justify-content:space-between;g
 </div></footer>
 
 <div class="offscreen" id="offscreen" aria-hidden="true"></div>
+<div id="printArea" aria-hidden="true"></div>
 <div class="toast" id="toast" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -557,21 +566,38 @@ function advanceNo(){const done=INV.no;INV.no=nextNo(INV.no);INV.manualDate=fals
 
 /* ---------- PDF ---------- */
 let pdfFile=null,pdfBusy=null;
-async function buildPdf(){
+/* the document drawn as A4 page images: [{pages:[[{url,x,y,w,h}]] }] in mm - used by the PDF and by the print icon */
+async function docPages(){
   if(document.fonts&&document.fonts.ready)await document.fonts.ready;
   const off=$('offscreen');off.innerHTML=invoiceHTML();const el=off.firstElementChild;
   const canvas=await html2canvas(el,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false});
   off.innerHTML='';
-  const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:'mm',format:'a4',orientation:'portrait'});
-  const pw=210,ph=297,pxPerPage=canvas.width*ph/pw;let y=0,first=true;
+  const pw=210,ph=297,pxPerPage=canvas.width*ph/pw,pages=[];let y=0;
   if(NS){/* one page under the letterhead: shrink to fit between the top and bottom margins when needed */
     const m=nsMM(),avail=297-m.top-m.bot,hmm=canvas.height*pw/canvas.width,k=hmm>avail?avail/hmm:1;
-    pdf.addImage(canvas.toDataURL('image/jpeg',0.92),'JPEG',(pw-pw*k)/2,m.top,pw*k,hmm*k);y=canvas.height}
+    pages.push({url:canvas.toDataURL('image/jpeg',0.92),x:(pw-pw*k)/2,y:m.top,w:pw*k,h:hmm*k});y=canvas.height}
   while(y<canvas.height-2){const h=Math.min(pxPerPage,canvas.height-y);const pc=document.createElement('canvas');pc.width=canvas.width;pc.height=h;
     const ctx=pc.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,pc.width,h);ctx.drawImage(canvas,0,y,canvas.width,h,0,0,canvas.width,h);
-    if(!first)pdf.addPage();pdf.addImage(pc.toDataURL('image/jpeg',0.92),'JPEG',0,0,pw,h*pw/canvas.width);first=false;y+=h}
+    pages.push({url:pc.toDataURL('image/jpeg',0.92),x:0,y:0,w:pw,h:h*pw/canvas.width});y+=h}
+  return pages}
+async function buildPdf(){
+  const pages=await docPages();
+  const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:'mm',format:'a4',orientation:'portrait'});
+  pages.forEach((p,i)=>{if(i)pdf.addPage();pdf.addImage(p.url,'JPEG',p.x,p.y,p.w,p.h)});
   const name=(MODE==='qt'?'Junaid-Quotation-':'Junaid-Invoice-')+INV.no+(NS?'-NoStamp':'')+'.pdf';
   return new File([pdf.output('blob')],name,{type:'application/pdf'})}
+/* PRINT (2026-12-16): small printer icon in the header on every tab - prints the current document
+   (invoice / quotation / no-stamp letterhead version) exactly as its PDF, A4 at 100% */
+async function printDoc(){
+  if(!INV.items.length){toast('ضيف منتج واحد على الأقل الأول');return}
+  if(!window.html2canvas){toast('الطباعة محتاجة إنترنت أول مرة — جرّب تاني');return}
+  const b=$('prtBtn');b.disabled=true;toast(NS?'بتتجهز للطباعة على اليتر هد...':'بتتجهز للطباعة...');
+  try{stampNow();const pages=await docPages(),pa=$('printArea');
+    pa.innerHTML=pages.map(p=>`<div class="pp"><img src="${p.url}" alt="" style="left:${p.x}mm;top:${p.y}mm;width:${p.w}mm;height:${p.h}mm"></div>`).join('');
+    await Promise.all([...pa.querySelectorAll('img')].map(i=>i.decode?i.decode().catch(()=>{}):null));
+    window.print();
+  }catch(e){toast('ماقدرتش أجهّز الطباعة، جرّب تاني')}finally{b.disabled=false}}
+window.addEventListener('afterprint',()=>{$('printArea').innerHTML=''});
 function setPdfBtn(t,dis){const b=$('pdfBtn');b.textContent=t;b.disabled=!!dis;const sv=$('saveBtn');if(sv)sv.disabled=!!dis}
 function preparePdf(){pdfFile=null;
   if(!INV.items.length){setPdfBtn('ضيف منتج الأول',true);return}
@@ -623,7 +649,7 @@ function show(t){
   $('barPdf').hidden=t==='prev';stampNow();if(t==='prev'){renderPreview();preparePdf()}window.scrollTo(0,0)}
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)show(b.dataset.t)});
 $('barPdf').addEventListener('click',()=>show('prev'));
-$('pdfBtn').addEventListener('click',makePdf);$('saveBtn').addEventListener('click',savePdf);
+$('pdfBtn').addEventListener('click',makePdf);$('prtBtn').addEventListener('click',printDoc);$('saveBtn').addEventListener('click',savePdf);
 window.addEventListener('resize',()=>{if(!$('s-prev').hidden)renderPreview()});
 
 /* ---------- events: edit ---------- */
