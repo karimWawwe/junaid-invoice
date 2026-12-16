@@ -41,7 +41,7 @@ header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;backgroun
 .logo .en{font-family:var(--f-logo-en);font-style:italic;font-weight:800;font-size:20px;direction:ltr}
 .logo .ar{font-family:var(--f-logo-ar);font-weight:700;font-size:22px}
 .invno{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;text-align:left;direction:ltr}
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding-block:0 8px}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding-block:0 8px}
 .tabs button{border:0;background:transparent;padding:9px 4px;border-radius:10px;color:var(--muted);font-weight:600}
 .tabs button[aria-selected="true"]{background:var(--surface-2);color:var(--fg)}
 main{padding-block:14px 120px;display:flex;flex-direction:column;gap:14px}
@@ -156,6 +156,13 @@ footer.bar .wrap{display:flex;align-items:center;justify-content:space-between;g
 #pvscale .xs .xs-h{display:block;position:absolute;right:-12px;bottom:-12px;width:26px;height:26px;border-radius:50%;background:#5b4636;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:nwse-resize;touch-action:none}
 #pvscale .xs .xs-x{display:flex;position:absolute;left:-12px;top:-12px;width:26px;height:26px;border-radius:50%;background:#b91c1c;color:#fff;border:3px solid #fff;align-items:center;justify-content:center;font:700 14px/1 Arial;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 @media (max-width:420px){.tabs button{font-size:13.5px;padding:9px 2px}}
+@media (max-width:560px){.tabs button{font-size:12.5px;padding:8px 1px;line-height:1.25}}
+/* NOSTAMP (2026-12-16): print on the company letterhead - no stamp, no logo, content below the letterhead */
+.inv.ns{min-height:0;padding-top:0;padding-bottom:0}
+.sheet{width:794px;height:1123px;background:#fff;position:relative;overflow:hidden;box-shadow:0 1px 6px rgba(0,0,0,.18)}
+.sheet .lhz{position:absolute;left:0;right:0;background:repeating-linear-gradient(135deg,rgba(176,138,74,.10) 0 10px,rgba(176,138,74,.03) 10px 20px);color:#8a6a3a;font:600 13px/1.2 "IBM Plex Sans Arabic",Arial,sans-serif;display:flex;align-items:center;justify-content:center;direction:rtl}
+.sheet .lhz.t{top:0;border-bottom:1.5px dashed #b08a4a}.sheet .lhz.b{bottom:0;border-top:1.5px dashed #b08a4a}
+.sheet .nsbox{position:absolute;left:0;width:794px;transform-origin:top center}
 .modetag{display:inline-block;background:var(--gold);color:#fff;border-radius:999px;font-size:11px;padding:1px 8px;margin-inline-end:6px;vertical-align:middle}
 .inv .qsign{margin-top:46px;position:relative;min-height:170px}
 .inv .qsign .stamp{left:10px;top:30px}
@@ -173,6 +180,7 @@ footer.bar .wrap{display:flex;align-items:center;justify-content:space-between;g
     <button role="tab" id="tab-prev" aria-selected="false" data-t="prev">المعاينة و PDF</button>
     <button role="tab" id="tab-set" aria-selected="false" data-t="set">الإعدادات</button>
     <button role="tab" id="tab-qt" aria-selected="false" data-t="qt">عرض سعر</button>
+    <button role="tab" id="tab-ns" aria-selected="false" data-t="ns">طباعة بدون ختم</button>
   </div>
 </div></header>
 
@@ -266,7 +274,8 @@ footer.bar .wrap{display:flex;align-items:center;justify-content:space-between;g
       <button class="btn pri" id="pdfBtn" type="button">حفظ / إرسال PDF</button>
       <button class="btn sec" id="saveBtn" type="button">💾 حفظ على سطح المكتب</button>
     </div>
-    <div class="btnrow"><button class="btn ghost" id="addStamp" type="button">➕ ختم إضافي</button></div>
+    <div class="btnrow" id="addStampRow"><button class="btn ghost" id="addStamp" type="button">➕ ختم إضافي</button></div>
+    <div class="hint" id="nsHint" hidden>نفس الفاتورة بدون الختم وبدون اللوجو، ونازلة تحت اليتر هد — اطبع الـ PDF على ورق الشركة بمقاس A4 وبحجم 100% (Actual size). المنطقة المخططة فوق وتحت = مكان اليتر هد ومش بتتطبع. لو عايز تنزّلها أو تطلّعها شوية غيّر المسافات من «الإعدادات».</div>
     <div class="hint" id="pvTitle" style="font-weight:700;color:var(--fg)"></div>
     <div class="hint" id="pdfHint">رقم الفاتورة بيزيد واحد تلقائي بعد كل إرسال أو حفظ. الختم الإضافي: اسحبه لأي مكان، وكبّره أو صغّره من الدائرة البني، وامسحه من ×. التاريخ والوقت بيتسجلوا تلقائي لحظة فتح المعاينة، ولو عايز تاريخ تاني اضغط «تلقائي» في الإعدادات واكتب التاريخ — وبعد الإرسال بيرجع تلقائي للفاتورة الجاية. زرار «إرسال» بيفتح لك المشاركة (واتساب، إيميل...)، وزرار «حفظ على سطح المكتب» بيحفظ الملف مباشرة على الكمبيوتر.</div>
     <div class="pvwrap" id="pvwrap"><div class="pvscale" id="pvscale"></div></div>
@@ -301,6 +310,14 @@ footer.bar .wrap{display:flex;align-items:center;justify-content:space-between;g
         <label class="f">Swift Code <input id="swift" type="text"></label>
       </div>
       <label class="f">رقم الحساب <input id="acct" type="text" inputmode="numeric"></label>
+    </div>
+    <div class="card">
+      <h2>طباعة بدون ختم (ورق اليتر هد)</h2>
+      <div class="grid2">
+        <label class="f">المسافة من أعلى الورقة (مم) <input id="nsTop" type="number" inputmode="decimal" step="1" min="0" max="150"></label>
+        <label class="f">المسافة المتروكة أسفل الورقة (مم) <input id="nsBot" type="number" inputmode="decimal" step="1" min="0" max="150"></label>
+      </div>
+      <div class="hint">اليتر هد بياخد حوالي 4 سم من فوق وشريط الدول حوالي 2.5 سم من تحت، فالفاتورة بتبدأ من 48 مم. لو الطباعة طلعت لازقة في اليتر هد زوّد الرقم.</div>
     </div>
     <div class="card">
       <h2>الضريبة</h2>
@@ -339,7 +356,7 @@ buildP();
 const E=D.e.map(r=>({code:r[0],name:r[1]}));
 const $=id=>document.getElementById(id);
 const DEF={company:'JUNAID PERFUMES',vatId:'OM1100072611',cr:'1489135',addr:'Postal Code 131,Ruwi, Muscat, Muttrah,Sultanate of Oman,P.O.Box 852',
-  bank:'Meethaq Islamic Banking',acct:'0625006446780038',swift:'BMUSOMRXISL',vatRate:5,vatIncl:'Yes',shop:'المكتب الرئيسي',page:'1/1'};
+  bank:'Meethaq Islamic Banking',acct:'0625006446780038',swift:'BMUSOMRXISL',vatRate:5,vatIncl:'Yes',shop:'المكتب الرئيسي',page:'1/1',nsTop:48,nsBot:26};
 const START_NO='4382605219';
 function load(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
@@ -350,6 +367,8 @@ let INV=load('jinv.draft',null)||{no:START_NO,date:nowLocal(),cust:'وزارة �
   items:[{code:'08-0-1582',qty:49,price:7.35},{code:'10-0-1834',qty:49,price:8.4}]};
 /* QUOTE (2026-11-08): عرض سعر — same screen as the invoice, its own draft, number, validity and notes */
 let MODE=load('jinv.mode','inv');
+let NS=false; /* NOSTAMP: true on the «طباعة بدون ختم» tab */
+const nsMM=()=>({top:Math.max(0,+S.nsTop||0),bot:Math.max(0,+S.nsBot||0)});
 const QT_START='QT-2026-0001';
 const QT_DEF=()=>({no:QT_START,date:nowLocal(),cust:'',sman:INV.sman,disc:0,valid:7,notes:'',ptype:INV.ptype,pdesc:'',items:[]});
 const DOCS={inv:INV,qt:load('jinv.quote',null)||QT_DEF()};
@@ -436,8 +455,8 @@ function fmtDate(v){const d=new Date(v);if(isNaN(d))return v;const days=['Sunday
   return days[d.getDay()]+', '+p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())}
 function invoiceHTML(){if(MODE==='qt')return quoteHTML();const c=calc();
   const rows=c.lines.map(l=>`<tr><td class="nm" colspan="4">${esc(nameOf(l))}</td></tr><tr><td></td><td>${l.qty}</td><td>${f3(l.price)}</td><td>${f3(l.net)}</td></tr>`).join('');
-  return `<div class="inv">
-  <div class="hd"><span class="l"><span class="en">Junaid</span><span class="en">1910</span><span class="ar">جنيد</span></span></div>
+  return `<div class="inv${NS?' ns':''}">
+  ${NS?'':`<div class="hd"><span class="l"><span class="en">Junaid</span><span class="en">1910</span><span class="ar">جنيد</span></span></div>`}
   <div class="cust">السادة الافاضل/${esc(INV.cust)}</div>
   <div class="r"><b>${esc(S.company)}</b><b style="margin-right:120px">VAT ID : ${esc(S.vatId)}</b></div>
   <div>${esc(S.addr)}</div>
@@ -461,19 +480,19 @@ function invoiceHTML(){if(MODE==='qt')return quoteHTML();const c=calc();
   <div class="cnt"><div><b>Total Number of Items Sold</b><div class="ar-l" style="text-align:right;margin-top:10px">إجمالي عدد المشتريات</div></div><div class="box">${c.qty}</div><div style="width:160px"></div></div>
   <div class="pay">
     <b>Payment Details</b><div class="ar-l" style="margin:8px 0 0 120px">تفاصيل المدفوعات</div>
-    <img class="stamp" src="${STAMP}" alt="ختم جنيد للعطور" style="top:78px">
+    ${NS?'':`<img class="stamp" src="${STAMP}" alt="ختم جنيد للعطور" style="top:78px">`}
     <table class="tbl ph" style="margin-top:6px"><thead><tr><th style="width:26%">Type<br><span class="ar-l">طريقة الدفع</span></th><th>Description<br><span class="ar-l">الوصف</span></th><th>Amount<br><span class="ar-l">المبلغ</span></th><th>Total<br><span class="ar-l">إجمالي</span></th></tr></thead>
     <tbody><tr><td style="font-size:11px">${esc(INV.ptype)}</td><td style="font-size:11px">${esc(INV.pdesc)}</td><td>${f3(c.total)}</td><td>${f3(c.total)}</td></tr></tbody></table>
     <div class="paid"><span>Paid Amount</span><span class="v">${f3(c.total)}</span></div>
   </div>
   <div class="words"><div>${esc(enWords(c.total))}</div><div class="ar">${esc(arWords(c.total))}</div></div>
-  ${xsHTML()}</div>`}
+  ${NS?'':xsHTML()}</div>`}
 function validUntil(){const d=new Date(INV.date);if(isNaN(d))return '';d.setDate(d.getDate()+(Math.max(1,+INV.valid||7)));const p=n=>String(n).padStart(2,'0');
   return ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d.getDay()]+', '+p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()}
 function quoteHTML(){const c=calc();
   const rows=c.lines.map(l=>`<tr><td class="nm" colspan="4">${esc(nameOf(l))}</td></tr><tr><td></td><td>${l.qty}</td><td>${f3(l.price)}</td><td>${f3(l.net)}</td></tr>`).join('');
-  return `<div class="inv">
-  <div class="hd"><span class="l"><span class="en">Junaid</span><span class="en">1910</span><span class="ar">جنيد</span></span></div>
+  return `<div class="inv${NS?' ns':''}">
+  ${NS?'':`<div class="hd"><span class="l"><span class="en">Junaid</span><span class="en">1910</span><span class="ar">جنيد</span></span></div>`}
   <div class="cust">السادة الافاضل/${esc(INV.cust)}</div>
   <div class="r"><b>${esc(S.company)}</b><b style="margin-right:120px">VAT ID : ${esc(S.vatId)}</b></div>
   <div>${esc(S.addr)}</div>
@@ -499,10 +518,14 @@ function quoteHTML(){const c=calc();
   <div class="words"><div>${esc(enWords(c.total))}</div><div class="ar">${esc(arWords(c.total))}</div></div>
   ${INV.notes&&INV.notes.trim()?`<div class="qnotes"><b>ملاحظات / Notes:</b> ${esc(INV.notes)}</div>`:''}
   <div class="qsign"><b>Authorized Signature & Stamp</b><div class="ar-l" style="margin-top:8px">التوقيع والختم المعتمد</div>
-    <img class="stamp" src="${STAMP}" alt="ختم جنيد للعطور"></div>
+    ${NS?'':`<img class="stamp" src="${STAMP}" alt="ختم جنيد للعطور">`}</div>
   <div style="margin-top:10px;font-size:11px">This quotation is not a tax invoice. Prices are valid until the date above. / <span class="ar-l">هذا عرض سعر وليس فاتورة ضريبية، والأسعار سارية حتى التاريخ أعلاه.</span></div>
-  ${xsHTML()}</div>`}
-function renderPreview(){const sc=$('pvscale');sc.innerHTML=invoiceHTML();const w=$('pvwrap').clientWidth-20;const k=Math.min(1,w/794);
+  ${NS?'':xsHTML()}</div>`}
+function renderPreview(){const sc=$('pvscale');
+  if(NS){const m=nsMM(),px=794/210;sc.innerHTML=`<div class="sheet"><div class="lhz t" style="height:${m.top*px}px">مكان اليتر هد (لا يُطبع)</div><div class="lhz b" style="height:${m.bot*px}px">شريط الدول (لا يُطبع)</div><div class="nsbox" style="top:${m.top*px}px">${invoiceHTML()}</div></div>`;
+    const bx=sc.querySelector('.nsbox'),avail=(297-m.top-m.bot)*px,h=bx.offsetHeight;if(h>avail)bx.style.transform=`scale(${avail/h})`}
+  else sc.innerHTML=invoiceHTML();
+  const w=$('pvwrap').clientWidth-20;const k=Math.min(1,w/794);
   sc.style.transform=`scale(${k})`;sc.style.width='794px';const h=sc.firstElementChild.offsetHeight;$('pvwrap').style.height=(h*k+20)+'px';
   sc.style.transformOrigin='top right';sc.style.marginRight='0'}
 
@@ -540,10 +563,13 @@ async function buildPdf(){
   off.innerHTML='';
   const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:'mm',format:'a4',orientation:'portrait'});
   const pw=210,ph=297,pxPerPage=canvas.width*ph/pw;let y=0,first=true;
+  if(NS){/* one page under the letterhead: shrink to fit between the top and bottom margins when needed */
+    const m=nsMM(),avail=297-m.top-m.bot,hmm=canvas.height*pw/canvas.width,k=hmm>avail?avail/hmm:1;
+    pdf.addImage(canvas.toDataURL('image/jpeg',0.92),'JPEG',(pw-pw*k)/2,m.top,pw*k,hmm*k);y=canvas.height}
   while(y<canvas.height-2){const h=Math.min(pxPerPage,canvas.height-y);const pc=document.createElement('canvas');pc.width=canvas.width;pc.height=h;
     const ctx=pc.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,pc.width,h);ctx.drawImage(canvas,0,y,canvas.width,h,0,0,canvas.width,h);
     if(!first)pdf.addPage();pdf.addImage(pc.toDataURL('image/jpeg',0.92),'JPEG',0,0,pw,h*pw/canvas.width);first=false;y+=h}
-  const name=(MODE==='qt'?'Junaid-Quotation-':'Junaid-Invoice-')+INV.no+'.pdf';
+  const name=(MODE==='qt'?'Junaid-Quotation-':'Junaid-Invoice-')+INV.no+(NS?'-NoStamp':'')+'.pdf';
   return new File([pdf.output('blob')],name,{type:'application/pdf'})}
 function setPdfBtn(t,dis){const b=$('pdfBtn');b.textContent=t;b.disabled=!!dis;const sv=$('saveBtn');if(sv)sv.disabled=!!dis}
 function preparePdf(){pdfFile=null;
@@ -581,9 +607,10 @@ function applyModeUI(){const q=MODE==='qt';$('qtCard').hidden=!q;$('ptypeWrap').
   $('newInv').textContent=q?'عرض سعر جديد':'فاتورة جديدة';$('qtToInv').hidden=!q;
   $('newMsg').textContent=q?'هتتمسح الأصناف الحالية ويتعمل رقم عرض سعر جديد. متأكد؟':'هتتمسح الأصناف الحالية ويتعمل رقم فاتورة جديد. متأكد؟';
   $('newYes').textContent=q?'أيوه، عرض سعر جديد':'أيوه، فاتورة جديدة';$('pvTitle').textContent=q?'معاينة: عرض سعر رقم '+INV.no:'معاينة: فاتورة ضريبية رقم '+INV.no;
-  $('tab-prev').textContent='المعاينة و PDF';$('pdfBtn').dataset.kind=q?'qt':'inv'}
-function show(t){if(t==='edit')setMode('inv');if(t==='qt'){setMode('qt');t='edit'}applyModeUI();
-  for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',t==='edit'?b.dataset.t===(MODE==='qt'?'qt':'edit'):b.dataset.t===t);
+  $('tab-prev').textContent='المعاينة و PDF';
+  if(NS)$('pvTitle').textContent+=' — بدون ختم للطباعة على اليتر هد';$('nsHint').hidden=!NS;$('addStampRow').hidden=NS;$('pdfHint').hidden=NS;$('pdfBtn').dataset.kind=q?'qt':'inv'}
+function show(t){if(t==='edit')setMode('inv');if(t==='qt'){setMode('qt');t='edit'}NS=t==='ns';const sel=t;if(NS)t='prev';applyModeUI();
+  for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',t==='edit'?b.dataset.t===(MODE==='qt'?'qt':'edit'):b.dataset.t===sel);
   $('s-edit').hidden=t!=='edit';$('s-prev').hidden=t!=='prev';$('s-set').hidden=t!=='set';
   $('barPdf').hidden=t==='prev';stampNow();if(t==='prev'){renderPreview();preparePdf()}window.scrollTo(0,0)}
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)show(b.dataset.t)});
@@ -633,7 +660,7 @@ $('newYes').addEventListener('click',()=>{const n=String(INV.no).replace(/\d+$/,
   INV={...INV,no:n,date:nowLocal(),manualDate:false,cust:'',disc:0,items:[],notes:''};DOCS[MODE]=INV;applyModeUI();$('newConfirm').hidden=true;fillForms();renderItems();toast((MODE==='qt'?'عرض سعر جديد رقم ':'فاتورة جديدة رقم ')+n)});
 
 /* ---------- settings ---------- */
-const SET_IDS=['company','vatId','cr','addr','bank','swift','acct','shop','page','vatRate','vatIncl'];
+const SET_IDS=['company','vatId','cr','addr','bank','swift','acct','shop','page','vatRate','vatIncl','nsTop','nsBot'];
 function fillForms(){for(const k of SET_IDS)$(k).value=S[k];$('invNo').value=INV.no;$('invDate').textContent=fmtDate(INV.date);dtUI();
   $('cust').value=INV.cust;$('disc').value=INV.disc||'';$('ptype').value=INV.ptype;$('pdesc').value=INV.pdesc;$('smanQ').value=smanLabel();if($('qtValid')){$('qtValid').value=INV.valid||7;$('qtNotes').value=INV.notes||''}}
 for(const k of SET_IDS)$(k).addEventListener('input',e=>{S[k]=k==='vatRate'?(+e.target.value||0):e.target.value;save('jinv.settings',S);renderSum()});
