@@ -187,6 +187,7 @@ footer.bar .wrap{display:flex;align-items:center;justify-content:space-between;g
 <main class="wrap">
   <!-- EDIT -->
   <section id="s-edit">
+    <div class="hint" id="nsEditHint" hidden style="background:var(--surface-2);border:1px dashed #b08a4a;border-radius:12px;padding:10px 12px;font-weight:600;color:var(--fg)">وضع «طباعة بدون ختم»: نفس الفاتورة تعدّل فيها عادي، والـ PDF بيطلع بدون ختم وبدون لوجو، ونازل تحت اليتر هد.</div>
     <div class="card">
       <h2>العميل والبائع</h2>
       <label class="f">السادة الأفاضل/
@@ -608,9 +609,16 @@ function applyModeUI(){const q=MODE==='qt';$('qtCard').hidden=!q;$('ptypeWrap').
   $('newMsg').textContent=q?'هتتمسح الأصناف الحالية ويتعمل رقم عرض سعر جديد. متأكد؟':'هتتمسح الأصناف الحالية ويتعمل رقم فاتورة جديد. متأكد؟';
   $('newYes').textContent=q?'أيوه، عرض سعر جديد':'أيوه، فاتورة جديدة';$('pvTitle').textContent=q?'معاينة: عرض سعر رقم '+INV.no:'معاينة: فاتورة ضريبية رقم '+INV.no;
   $('tab-prev').textContent='المعاينة و PDF';
-  if(NS)$('pvTitle').textContent+=' — بدون ختم للطباعة على اليتر هد';$('nsHint').hidden=!NS;$('addStampRow').hidden=NS;$('pdfHint').hidden=NS;$('pdfBtn').dataset.kind=q?'qt':'inv'}
-function show(t){if(t==='edit')setMode('inv');if(t==='qt'){setMode('qt');t='edit'}NS=t==='ns';const sel=t;if(NS)t='prev';applyModeUI();
-  for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',t==='edit'?b.dataset.t===(MODE==='qt'?'qt':'edit'):b.dataset.t===sel);
+  if(NS)$('pvTitle').textContent+=' — بدون ختم للطباعة على اليتر هد';$('nsHint').hidden=!NS;$('nsEditHint').hidden=!NS;$('addStampRow').hidden=NS;$('pdfHint').hidden=NS;$('pdfBtn').dataset.kind=q?'qt':'inv'}
+function show(t){
+  /* NOSTAMP: «طباعة بدون ختم» opens the same invoice editor; its preview / PDF come out with no stamp under the letterhead */
+  if(t==='edit'){setMode('inv');NS=false}
+  if(t==='qt'){setMode('qt');t='edit';NS=false}
+  if(t==='ns'){setMode('inv');NS=true;t='edit'}
+  applyModeUI();
+  const sel=t==='edit'?(NS?'ns':(MODE==='qt'?'qt':'edit')):t;
+  for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',b.dataset.t===sel);
+  $('barPdf').textContent=NS?'معاينة و PDF بدون ختم':'معاينة و PDF';
   $('s-edit').hidden=t!=='edit';$('s-prev').hidden=t!=='prev';$('s-set').hidden=t!=='set';
   $('barPdf').hidden=t==='prev';stampNow();if(t==='prev'){renderPreview();preparePdf()}window.scrollTo(0,0)}
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)show(b.dataset.t)});
